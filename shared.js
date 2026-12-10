@@ -10,6 +10,7 @@
      When saving, the newest list is fetched, the instructions are applied
      to it, and it is written back. So two devices can edit at the same time
      without wiping out each other's changes.
+   - After each save, the Stremio row (catalog.js) is rewritten to match.
 
    episodes.csv columns (found by name, any order):
      Position, Const, Title, Show, Year, Title Type,
@@ -41,6 +42,7 @@ let ops = load('ops', []);               // changes made here that aren't saved 
 let table = { head: [], rows: [] };      // the list as currently shown
 let lastText = null;                     // the last list text received, to skip needless redraws
 let saving = false, saveTimer = 0, lastSave = 0;
+let catalogStale = false;               // the Stremio row (catalog.js) still needs rewriting
 // Ticks and removals from before the list was shared. They only exist in this browser.
 let oldSeen = new Set(load('seen', [])), oldRemoved = new Set(load('removed', []));
 
@@ -125,7 +127,7 @@ async function readShared() {
 
 async function flush() {
   clearTimeout(saveTimer);
-  if (saving || !ops.length || !key) return;
+  if (saving || (!ops.length && !catalogStale) || !key) return;
   saving = true; status('Saving…');
   try {
     let tries = 0;
@@ -144,10 +146,30 @@ async function flush() {
       tries = 0; ops.splice(0, batch.length); save('ops', ops); lastText = text;
       if (!ops.length) table = t;
     }
-    lastSave = Date.now(); render(); status('Saved. Every device now gets this list.');
+    lastSave = Date.now(); render();
+    // Then the Stremio row. The list itself is already safe at this point.
+    catalogStale = true; status('Saved. Updating the Stremio row…');
+    try { await syncCatalog(table); catalogStale = false }
+    catch (e) { return status(`The list is saved, but the Stremio row didn't update. ${e instanceof TypeError ? 'You seem to be offline.' : e.message}`, true) }
+    status('Saved. Every device and the Stremio row now have this list.');
   } catch (e) {
     status(`Not saved yet. ${e instanceof TypeError ? 'You seem to be offline.' : e.message}`, true);
   } finally { saving = false }
+}
+
+// Rewrite the Stremio row file if it doesn't match the list (see catalog.js)
+async function syncCatalog(t) {
+  for (let tries = 0; tries < 4; tries++) {
+    const want = catalogText(t), r = await gh(`/contents/${CATALOG_FILE}?ref=${BRANCH}`);
+    let sha;
+    if (r.ok) { const j = await r.json(); if (from64(j.content) === want) return; sha = j.sha }
+    else if (r.status !== 404) throw Error(`GitHub answered with error ${r.status}.`);
+    const w = await gh(`/contents/${CATALOG_FILE}`, { method: 'PUT', body: JSON.stringify({ message: 'Update the Stremio row from the page', content: to64(want), sha, branch: BRANCH }) });
+    if (w.ok) return;
+    if (w.status !== 409) throw Error(`GitHub answered with error ${w.status}.`);
+    await wait(700 * (tries + 1));      // someone else wrote it in between: read it again
+  }
+  throw Error('GitHub kept refusing the change.');
 }
 
 // Fetch the newest list. Unsaved changes made here are kept on top of it.
@@ -161,6 +183,8 @@ async function refresh() {
     const first = lastText === null;
     table = t; lastText = now.text; render(); $('fail').hidden = true;
     if (!first) status('The list was updated from another device.');
+    // On opening, quietly bring the Stremio row up to date (for titles Claude added in the meantime)
+    else if (key) syncCatalog(table).catch(() => { catalogStale = true });
   } catch (e) {
     if (lastText === null) { $('count').textContent = "The list didn't load."; $('why').textContent = e.message; $('fail').hidden = false }
   }

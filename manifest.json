@@ -1,16 +1,15 @@
 {
   "id": "christmas.episodes.page",
-  "version": "1.0.0",
-  "name": "Christmas episodes",
-  "description": "Lets the Christmas episodes page open each episode directly.",
+  "version": "1.1.0",
+  "name": "Christmas episodes and movies",
+  "description": "The Christmas list as one row, in its own order: episodes open on the exact episode, movies open as usual.",
   "resources": [
-    "meta"
+    "catalog",
+    { "name": "meta", "types": ["series"], "idPrefixes": ["xmas-"] }
   ],
-  "types": [
-    "series"
-  ],
-  "idPrefixes": [
-    "xmas-"
-  ],
-  "catalogs": []
+  "types": ["series", "movie", "Christmas"],
+  "idPrefixes": ["xmas-"],
+  "catalogs": [
+    { "type": "Christmas", "id": "xmas", "name": "Episodes and movies" }
+  ]
 }
