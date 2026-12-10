@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Christmas episodes</title>
+<meta name="claude:search" content="A wall of 100 gift-wrapped Christmas TV episodes, each one a link that opens in Stremio or Nuvio. Search, filter by show, tick off what you have seen, or let it pick one for tonight. Presents show a screenshot when pictures are available. Dark pine green background with patterned wrapping paper, ribbons and a string of lights. The list is read from episodes.csv.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* VOICE occasion, playful
+   IDEA a pile of wrapped presents: every episode is a gift, every show has its own paper
+   PICTURE the wall of wrapping paper itself, under a string of 100 lights
+   COLOUR pine ground, ivory tags, cranberry / mustard / sky / pink papers (one fixed palette)
+   TYPE Caprasimo (gift-tag lettering) + Figtree
+   LAYOUT lights, title beside tonight's pick, controls, wall; stacked on a phone */
+:root{color-scheme:dark;--bg:#0c2f28;--deep:#08231e;--ink:#fbf3e1;--soft:#b9d0c4;--tag:#fbf3e1;--tagink:#2a1a16;--tagsoft:#6b5148;--gold:#f4c14e;--line:#2f5c50}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:max(4vw,16px)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER: lights, title, tonight's pick ============ -->
+<style>
+#lights{display:block;width:100%;height:84px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center;padding-block:12px 32px}
+h1{font-size:clamp(34px,5vw,52px)}
+.top p{margin:12px 0 0;color:var(--soft);font-size:17px;max-width:38ch}
+.pick{display:grid;grid-template-columns:42% minmax(0,1fr);background:var(--tag);color:var(--tagink);border-radius:14px;overflow:hidden;min-height:212px}
+.pick .body{padding:20px 22px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}
+.pick h2{font-size:clamp(21px,2.4vw,28px)}
+.pick .lab{font-weight:700;color:#a51d2d}
+.pick .meta{color:var(--tagsoft)}
+.pick .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #a51d2d;background:#a51d2d;color:#fff;font-weight:700;text-decoration:none;cursor:pointer}
+.btn:hover{background:#8a1423;border-color:#8a1423}
+.btn.ghost{background:none;color:#a51d2d}
+.btn.ghost:hover{background:#f3dfc9}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr);padding-bottom:24px}#lights{height:64px}}
+
+</style>
+<svg id="lights" aria-hidden="true"></svg>
+<header class="wrap top">
+  <div>
+    <h1 id="head">The 100 best Christmas episodes</h1>
+    <p id="count" aria-live="polite">Loading the list…</p>
+  </div>
+  <section class="pick" id="pick" aria-label="Tonight's pick" hidden></section>
+</header>
+
+<!-- ============ CONTROLS ============ -->
+<style>
+.bar{background:var(--deep);border-block:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:12px}
+.seg{display:flex;border:1px solid #4d7f70;border-radius:22px;padding:3px;margin:0}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;min-height:38px;padding:0 15px;border-radius:19px;font-weight:600;white-space:nowrap}
+.seg input:checked+span{background:var(--gold);color:#2a1a16}
+.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+.field{min-height:44px;border:1px solid #4d7f70;border-radius:22px;background:var(--bg);padding:0 16px}
+#q{flex:1 1 180px}#q::placeholder{color:var(--soft)}
+#show{flex:0 1 190px}#sort{flex:0 1 150px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;white-space:nowrap}
+.chk input{width:20px;height:20px;accent-color:var(--gold);margin:0}
+#hint{color:var(--soft);margin:18px 0 0}
+@media(max-width:760px){.bar{position:static}.seg{width:100%}.seg label{flex:1}.seg span{justify-content:center;padding:0 6px}#q{flex:1 1 100%}#show,#sort{flex:1 1 40%}}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="seg" role="radiogroup" aria-label="Open episodes in">
+    <label><input type="radio" name="app" value="stremio"><span>Stremio</span></label>
+    <label><input type="radio" name="app" value="nuvio"><span>Nuvio</span></label>
+    <label><input type="radio" name="app" value="web"><span>Stremio Web</span></label>
+  </div>
+  <input class="field" id="q" type="search" placeholder="Search title or show" aria-label="Search title or show">
+  <select class="field" id="show" aria-label="Filter by show"><option value="">All shows</option></select>
+  <select class="field" id="sort" aria-label="Sort by"><option value="rank">By rank</option><option value="show">By show</option><option value="old">Oldest first</option><option value="new">Newest first</option></select>
+  <label class="chk"><input type="checkbox" id="hide">Hide seen</label>
+  <label class="chk" id="shotbox"><input type="checkbox" id="shots">Screenshots</label>
+</div></div>
+
+<!-- ============ THE WALL OF PRESENTS ============ -->
+<style>
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px;margin:18px 0 64px;padding:0;list-style:none}
+.gift{position:relative;display:flex;border-radius:12px;overflow:hidden;background:var(--tag);color:var(--tagink);transition:transform .18s}
+.gift:hover{transform:translateY(-5px) rotate(-.6deg)}
+.gift a{display:flex;flex-direction:column;flex:1;color:inherit;text-decoration:none}
+.gift a:focus-visible{outline-offset:-4px;outline-color:#a51d2d}
+.paper{position:relative;height:128px;background-size:56px 56px;overflow:hidden}
+.pick .paper{height:auto;min-height:100%}
+@media(max-width:520px){.pick{grid-template-columns:minmax(0,1fr)}.pick .paper{min-height:0;height:190px}.pick .body{padding:16px 18px 18px}}
+.paper svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{padding:13px 15px 15px;display:flex;flex-direction:column;flex:1;gap:3px}
+.tag h3{font-size:18px;overflow-wrap:anywhere}
+.tag .s{font-weight:600;font-size:15px;line-height:1.3}
+.tag .m{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:auto;padding-top:8px;color:var(--tagsoft);font-size:14px}
+.tag .n{font-family:Caprasimo,Georgia,serif;font-size:20px;color:#a51d2d}
+.seen{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;padding:6px;cursor:pointer;display:grid;place-items:center}
+.seen i{width:30px;height:30px;border-radius:50%;background:var(--tag);border:2px solid #2a1a16;display:grid;place-items:center}
+.seen svg{width:16px;height:16px;opacity:.18;stroke:#2a1a16;stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.seen:hover svg{opacity:.6}
+.seen[aria-pressed=true] i{background:#1c6b4f;border-color:#fbf3e1}
+.seen[aria-pressed=true] svg{opacity:1;stroke:#fff}
+/* a seen episode is an opened present: ribbon off, paper faded */
+.done .paper svg{display:none}.done .paper{filter:saturate(.45) brightness(.72)}.done{background:#d9d3c2}
+/* screenshot sits on the wrapping paper, which stays visible as a frame; the ribbon shows until it loads */
+.paper img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:cover;border-radius:5px;opacity:0;transition:opacity .35s}
+.paper.open img{opacity:1}.paper.open svg{display:none}
+.shots #wall .paper{height:auto;aspect-ratio:16/10}
+.msg{background:var(--tag);color:var(--tagink);border-radius:14px;padding:28px;margin:20px 0 64px;max-width:640px}
+.msg h2{font-size:26px}.msg p{margin:10px 0 16px}
+footer{border-top:1px solid var(--line);color:var(--soft);padding-block:22px 40px;font-size:15px}
+footer a{color:var(--ink)}
+@media(max-width:520px){#wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#wall .paper{height:104px}.tag{padding:11px 12px 12px}.tag h3{font-size:16px}.tag .s{font-size:14px}}
+</style>
+<main class="wrap">
+  <p id="hint"></p>
+  <ul id="wall"></ul>
+  <div class="msg" id="none" hidden><h2>No presents match that</h2><p>Try a different search, or clear the filters to see the whole pile.</p><button class="btn" id="clear" type="button">Clear filters</button></div>
+  <div class="msg" id="fail" hidden><h2>Couldn't load episodes.csv</h2><p id="why"></p><label class="btn" for="file">Choose the CSV</label> <input id="file" type="file" accept=".csv,text/csv" style="max-width:100%;margin-top:12px"></div>
+</main>
+<footer><div class="wrap">Ranking from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Screenshots come from Stremio's image server. Seen ticks are saved in this browser only.</div></footer>
+
+<script>
+{
+/* ------------------------------------------------------------------
+   SETTINGS
+   CSV_FILE is fetched fresh every time the page opens, so editing the
+   CSV is all you need to do to change the list.
+   Columns are found by header name, so their order doesn't matter:
+     Position, Const, Title, Show, Year, Title Type,
+     ShowConst                      IMDb id of the SHOW (needed for links)
+     Season, Episode                IMDb's numbering
+     Image                          optional: your own picture URL or file name,
+                                    used instead of Stremio's screenshot
+     StremioSeason, StremioEpisode  Stremio's numbering (used for links;
+                                    falls back to Season/Episode if blank.
+                                    Season 0 means "Specials".)
+   ------------------------------------------------------------------ */
+const CSV_FILE = 'episodes.csv';
+
+const $ = id => document.getElementById(id);
+// Everything from the CSV is escaped before it goes into HTML
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+/* ---------- Saved per-browser state (safe if storage is blocked) ---------- */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('xmas-' + k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem('xmas-' + k, JSON.stringify(v)) } catch {} };
+const seen = new Set(load('seen', []));
+// App links are unreliable inside Claude's own viewer, so start on Stremio Web there
+let app = load('app', window.claude ? 'web' : 'stremio');
+let shots = load('shots', true);
+let eps = [], pick = null;
+
+/* ---------- CSV parser: handles quotes, commas in titles, CRLF and BOM ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', quoted = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ }  // "" is an escaped quote
+      else if (c === '"') quoted = false;
+      else cell += c;
+    }
+    else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = '' }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = '' }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row) }
+  const head = (rows.shift() || []).map(h => h.trim());
+  return rows.filter(r => r.some(c => c.trim()))
+             .map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? '').trim()])));
+}
+
+/* ---------- CSV row -> episode ---------- */
+const isId = v => /^tt\d+$/.test(v || '');
+function toEpisode(r, i) {
+  const own = r.StremioSeason && r.StremioEpisode;   // use Stremio's numbers as a pair
+  return {
+    id: r.Const, rank: +r.Position || i + 1, title: r.Title || r.Const, show: r.Show || '', year: r.Year || '',
+    showId: r.ShowConst, s: own ? r.StremioSeason : r.Season, e: own ? r.StremioEpisode : r.Episode,
+    image: r.Image || '', movie: /movie/i.test(r['Title Type'] || '')
+  };
+}
+
+/* ---------- Links ----------
+   Stremio: stremio:///detail/series/SHOW/SHOW:SEASON:EPISODE  (exact episode)
+   Nuvio:   nuvio://meta?type=series&id=SHOW                   (show page only: Nuvio
+            has no episode links yet, so the tag's season/episode is your guide)
+   Anything without a usable show id falls back to its IMDb page. */
+function link(x) {
+  const type = x.movie ? 'movie' : 'series', main = x.movie ? x.id : x.showId;
+  const ok = isId(main) && (x.movie || (/^\d+$/.test(x.s) && /^\d+$/.test(x.e)));
+  if (app === 'nuvio' && isId(main)) return `nuvio://meta?type=${type}&id=${main}`;
+  if (!ok) return 'https://www.imdb.com/title/' + encodeURIComponent(x.id) + '/';
+  const video = x.movie ? main : `${main}:${x.s}:${x.e}`;
+  return app === 'web'
+    ? `https://web.stremio.com/#/detail/${type}/${main}/${encodeURIComponent(video)}`
+    : `stremio:///detail/${type}/${main}/${video}`;
+}
+// https links open a new tab; app links must not, or they leave an empty tab behind
+const attrs = x => { const h = link(x); return `href="${esc(h)}"` + (h.startsWith('https') ? ' target="_blank" rel="noopener"' : '') };
+const where = x => x.movie ? 'TV movie' : x.s === '0' ? `Special ${x.e}` : x.s ? `S${x.s} E${x.e}` : 'Episode';
+
+/* ---------- Screenshots ----------
+   Loaded live from the image server Stremio itself uses (metahub.space).
+   If one is missing, the present simply stays wrapped. */
+function still(x) {
+  if (!shots) return '';
+  const u = x.image || (x.movie ? isId(x.id) && `https://images.metahub.space/background/medium/${x.id}/img`
+    : isId(x.showId) && /^\d+$/.test(x.s) && /^\d+$/.test(x.e) && `https://episodes.metahub.space/${x.showId}/${x.s}/${x.e}/w780.jpg`);
+  return u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '';
+}
+// load/error don't bubble, so listen in the capture phase for all pictures at once
+document.addEventListener('load', e => { if (e.target.matches?.('.paper img')) e.target.parentNode.classList.add('open') }, true);
+document.addEventListener('error', e => { if (e.target.matches?.('.paper img')) e.target.remove() }, true);
+// Claude's own viewer blocks outside pictures: go back to plain wrapping and hide the switch
+document.addEventListener('securitypolicyviolation', e => {
+  if (!shots || !/^img-src/.test(e.effectiveDirective)) return;
+  shots = false; $('shotbox').hidden = true;
+  if (load('app', null) === null) { app = 'web'; document.querySelector('[name=app][value=web]').checked = true }
+  document.body.classList.remove('shots'); draw(); drawPick();
+});
+
+/* ---------- Wrapping paper: each show gets its own pattern + colours ---------- */
+const COLOURS = [ // paper, motif, ribbon
+  ['#b3202e','#f7d9c9','#f4c14e'], ['#a9d3e8','#ffffff','#c8273a'], ['#eab33c','#8a2a1c','#1c5e4a'], ['#f2a7b5','#b3202e','#fff3e0'],
+  ['#1f7a7a','#cdeee0','#f26d5b'], ['#f6ead2','#c8273a','#1f6b4e'], ['#2c4684','#f3d27a','#f6ead2'], ['#e2582f','#ffe3b8','#19594a']];
+const flake = (x, y) => `<g transform="translate(${x} ${y})" stroke="M" stroke-width="2.4" stroke-linecap="round">${[0,60,120].map(a => `<path transform="rotate(${a})" d="M0-10V10M-3.5-8 0-5 3.5-8M-3.5 8 0 5 3.5 8" fill="none"/>`).join('')}</g>`;
+const tree = (x, y) => `<path fill="M" d="M${x} ${y-12}l8 10h-4l6 8h-8v5h-4v-5h-8l6-8h-4z"/>`;
+const star = (x, y) => `<path fill="M" d="M${x} ${y-10}q2 8 10 10q-8 2-10 10q-2-8-10-10q8-2 10-10z"/>`;
+const bauble = (x, y) => `<circle cx="${x}" cy="${y}" r="8" fill="M"/><path d="M${x-8} ${y}h16" stroke="P" stroke-width="3"/><path d="M${x} ${y-8}v-5" stroke="M" stroke-width="3"/>`;
+const PATTERNS = [ // 56x56 repeating tiles; M = motif colour, P = paper colour
+  tree(14,15) + tree(42,43), '<path stroke="M" stroke-width="9" d="M-14 14 14-14M-14 70 70-14M42 70 70 42"/>', flake(14,14) + flake(42,42),
+  '<g fill="M"><circle cx="14" cy="14" r="6"/><circle cx="42" cy="42" r="6"/><circle cx="42" cy="14" r="2.5"/><circle cx="14" cy="42" r="2.5"/></g>',
+  star(14,14) + star(42,42), '<g fill="M"><path opacity=".45" d="M0 0h28v56H0zM0 0h56v28H0z"/></g><path stroke="M" stroke-width="2" d="M42 0v56M0 42h56"/>',
+  bauble(14,16) + bauble(42,44), '<path fill="none" stroke="M" stroke-width="5" d="M-2 16 14 4l14 12L42 4l16 12M-2 44l16-12 14 12 14-12 16 12"/>'];
+const look = new Map();   // show name -> {css background, ribbon colour}
+function paperFor(x) {
+  const key = x.show || x.title;
+  if (!look.has(key)) {
+    const i = look.size, [p, m, r] = COLOURS[(i * 3 + (i >> 3)) % 8];
+    const tile = PATTERNS[i % 8].replace(/"M"/g, `"${m}"`).replace(/"P"/g, `"${p}"`);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><path fill="${p}" d="M0 0h56v56H0z"/>${tile}</svg>`;
+    look.set(key, { bg: `url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}')`, r });
+  }
+  return look.get(key);
+}
+function paper(x) { // paper + ribbon + bow; the tall cross lines run past the edges so any box size works
+  const { bg, r } = paperFor(x);
+  return `<div class="paper" style="background-image:${esc(bg)}"><svg viewBox="-100 -60 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M-9-400H9V400H-9zM-600-9H600V9H-600z" fill="${r}"/><path d="M5-400h4V400H5zM-600 5H600v4H-600z" opacity=".16"/>
+    <path d="M-4 4-26 40l11-2 6 9L6 6zM4 4l22 36-11-2-6 9L-6 6z" fill="${r}"/><path d="M-4 4-26 40l11-2 6 9L6 6zM4 4l22 36-11-2-6 9L-6 6z" opacity=".2"/>
+    <path d="M0 0C-12-30-46-34-46-12S-18 10 0 0zM0 0C12-30 46-34 46-12S18 10 0 0z" fill="${r}"/>
+    <path d="M0 0C-14-15-34-21-35-11S-14 4 0 0zM0 0C14-15 34-21 35-11S14 4 0 0z" opacity=".24"/>
+    <rect x="-9" y="-10" width="18" height="18" rx="6" fill="${r}"/><rect x="-9" y="-10" width="18" height="18" rx="6" opacity=".1"/></svg>${still(x)}</div>`;
+}
+
+/* ---------- String of lights: one bulb per episode, dark once it's seen ---------- */
+function drawLights() {
+  const s = $('lights'), W = s.clientWidth, H = s.clientHeight, n = eps.length || 100;
+  const rows = W < 760 ? 2 : 1, per = Math.ceil(n / rows), C = ['#f26d5b','#f4c14e','#8fd3f0','#f2a7b5','#9fe0b8'];
+  let o = '';
+  for (let k = 0; k < rows; k++) {
+    const swags = Math.max(2, Math.round(W / 260)), depth = H * (rows > 1 ? .26 : .5), y0 = 6 + k * H * .42;
+    const y = x => y0 + depth * Math.sin(Math.PI * ((x / W * swags + k * .5) % 1));
+    o += `<path fill="none" stroke="#3f7565" stroke-width="2" d="M${Array.from({ length: 121 }, (_, i) => { const x = i * W / 120; return `${x.toFixed(1)} ${y(x).toFixed(1)}` }).join('L')}"/>`;
+    for (let i = 0; i < per && k * per + i < n; i++) {
+      const j = k * per + i, x = (i + .5) * W / per, off = eps[j] && seen.has(eps[j].id), c = C[j % 5], cy = y(x) + 8;
+      o += (off ? '' : `<circle cx="${x}" cy="${cy}" r="9" fill="${c}" opacity=".2"/>`) + `<ellipse cx="${x}" cy="${cy}" rx="3" ry="4.6" fill="${off ? '#2f5c50' : c}"/>`;
+    }
+  }
+  s.innerHTML = o;
+}
+
+/* ---------- Tonight's pick: random, preferring episodes you haven't seen ---------- */
+function newPick() {
+  const fresh = eps.filter(x => !seen.has(x.id) && x !== pick), pool = fresh.length ? fresh : eps;
+  pick = pool[Math.floor(Math.random() * pool.length)]; drawPick();
+}
+function drawPick() {
+  if (!pick) return;
+  $('pick').hidden = false;
+  $('pick').innerHTML = `${paper(pick)}<div class="body"><span class="lab">Tonight's pick</span><h2>${esc(pick.title)}</h2>
+    <span class="meta">${pick.show ? esc(pick.show) + ', ' : ''}${esc(where(pick))}</span>
+    <div class="row"><a class="btn" id="pickopen" ${attrs(pick)}>Open</a><button class="btn ghost" id="again" type="button">Pick another</button></div></div>`;
+}
+
+/* ---------- The wall ---------- */
+const HINT = { stremio: 'Tap a present to open that exact episode in the Stremio app.',
+  nuvio: "Nuvio links can only open the show's page for now. The tag tells you which season and episode to choose.",
+  web: 'Tap a present to open that exact episode in Stremio Web, in a new tab.' };
+function draw() {
+  const q = $('q').value.trim().toLowerCase(), show = $('show').value, sort = $('sort').value;
+  const list = eps.filter(x => (!q || `${x.title} ${x.show}`.toLowerCase().includes(q)) && (!show || x.show === show) && !($('hide').checked && seen.has(x.id)));
+  const by = { rank: (a, b) => a.rank - b.rank, old: (a, b) => a.year - b.year || a.rank - b.rank, new: (a, b) => b.year - a.year || a.rank - b.rank,
+    show: (a, b) => (a.show || a.title).localeCompare(b.show || b.title) || a.s - b.s || a.e - b.e };
+  $('wall').innerHTML = list.sort(by[sort]).map(x => { const d = seen.has(x.id); return `<li class="gift${d ? ' done' : ''}">
+    <a ${attrs(x)}>${paper(x)}<div class="tag"><h3>${esc(x.title)}</h3><span class="s">${esc(x.show || 'TV movie')}</span>
+    <span class="m"><span>${esc([x.show && where(x), x.year].filter(Boolean).join(', '))}</span><span class="n">${x.rank}</span></span></div></a>
+    <button class="seen" type="button" data-id="${esc(x.id)}" aria-pressed="${d}" aria-label="Seen: ${esc(x.title)}" title="Mark as seen"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg></i></button></li>` }).join('');
+  $('none').hidden = list.length > 0 || !eps.length;
+  $('hint').textContent = eps.length ? HINT[app] : '';
+  const left = eps.filter(x => !seen.has(x.id)).length;
+  if (eps.length) $('count').textContent = left === eps.length ? `${left} presents, none opened yet. Pick one and press play.` : left ? `${left} still to open, ${eps.length - left} seen.` : 'Every present opened. Merry Christmas!';
+}
+const all = () => { draw(); drawPick(); drawLights() };
+
+/* ---------- Start up ---------- */
+function start(text) {
+  const found = parseCSV(text).filter(r => r.Const).map(toEpisode);
+  if (!found.length) throw Error('The file has no rows with a "Const" (IMDb id) column.');
+  eps = found; look.clear(); eps.forEach(paperFor);   // fix each show's paper in list order
+  $('show').innerHTML = '<option value="">All shows</option>' + [...new Set(eps.map(x => x.show).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  $('head').textContent = `The ${eps.length} best Christmas episodes`;
+  $('fail').hidden = true; newPick(); all();
+}
+function fail(e) {
+  $('count').textContent = "The list didn't load."; $('fail').hidden = false;
+  $('why').textContent = location.protocol === 'file:'
+    ? "Browsers don't let a page opened straight from a folder read the files beside it. Put both files on a web server, or choose the CSV here."
+    : `Check that ${CSV_FILE} is in the same folder as this page. (${e.message})`;
+}
+// no-store: always read the current CSV instead of a cached copy
+fetch(CSV_FILE, { cache: 'no-store' }).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.text() }).then(start).catch(fail);
+
+/* ---------- Events ---------- */
+const radio = document.querySelector(`[name=app][value="${app}"]`) || document.querySelector('[name=app]');
+radio.checked = true; app = radio.value;
+document.querySelectorAll('[name=app]').forEach(r => r.addEventListener('change', () => { app = r.value; save('app', app); draw(); drawPick() }));
+$('shots').checked = shots; document.body.classList.toggle('shots', shots);
+$('shots').addEventListener('change', e => { shots = e.target.checked; save('shots', shots); document.body.classList.toggle('shots', shots); draw(); drawPick() });
+for (const id of ['q', 'show', 'sort', 'hide']) $(id).addEventListener('input', draw);
+$('clear').addEventListener('click', () => { $('q').value = ''; $('show').value = ''; $('hide').checked = false; draw() });
+$('pick').addEventListener('click', e => { if (e.target.id === 'again') { newPick(); $('again').focus() } });
+$('wall').addEventListener('click', e => {
+  const b = e.target.closest('.seen'); if (!b) return;
+  const id = b.dataset.id; seen.has(id) ? seen.delete(id) : seen.add(id);
+  save('seen', [...seen]); draw(); drawLights();
+  [...document.querySelectorAll('.seen')].find(x => x.dataset.id === id)?.focus({ preventScroll: true });
+});
+$('file').addEventListener('change', e => e.target.files[0]?.text().then(start).catch(fail));
+const lightsObserver = new ResizeObserver(drawLights); lightsObserver.observe($('lights'));
+}
+</script>
+</body>
+</html>
