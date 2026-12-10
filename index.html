@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d8263f'/%3E%3Cpath d='M13 4h6v24h-6zM4 13h24v6H4z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -29,7 +29,7 @@
   </div>
   <input class="field" id="q" type="search" placeholder="Search" aria-label="Search episodes">
   <select class="field" id="show" aria-label="Filter by show"><option value="">All shows</option></select>
-  <select class="field" id="sort" aria-label="Sort by"><option value="rank">By rank</option><option value="show">By show</option><option value="old">Oldest first</option><option value="new">Newest first</option></select>
+  <select class="field" id="sort" aria-label="Sort by"><option value="rank">List order</option><option value="rating">Top rated</option><option value="votes">Most votes</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="show">By show</option><option value="title">Title A to Z</option></select>
   <label class="chk"><input type="checkbox" id="hide">Hide seen</label>
   <label class="chk"><input type="checkbox" id="shots">Screenshots</label>
   <label class="chk"><input type="checkbox" id="edit">Edit list</label>
@@ -45,7 +45,7 @@
   <div class="msg" id="fail" hidden><h2>The list didn't load</h2><p id="why"></p><button class="btn" id="again2" type="button">Try again</button></div>
 </main>
 <div id="toast" role="status" hidden><span id="toasttext"></span><button class="btn" id="undo" type="button">Undo</button></div>
-<footer><div class="wrap">Ranking from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Screenshots come from Stremio's image server.
+<footer><div class="wrap">Ranking from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Ratings: information courtesy of <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a>, used with permission, as of December 10, 2026. Screenshots come from Stremio's image server.
   <span id="lockbox" hidden>This device can edit the list. <button class="small" id="lock" type="button">Lock editing</button></span></div></footer>
 
 <!-- ============ UNLOCK EDITING (once per device) ============ -->
@@ -60,7 +60,7 @@
   <p class="fine">No key yet? <a href="https://github.com/settings/personal-access-tokens/new?name=Christmas+episodes&amp;description=Lets+my+Christmas+episodes+page+save+changes&amp;target_name=littledad2020-droid&amp;expires_in=365&amp;contents=write" target="_blank" rel="noopener">Make one on GitHub</a>. Under Repository access, choose "Only select repositories" and pick christmas-episodes.</p>
 </form></dialog>
 
-<script src="shared.js?v=3"></script>
-<script src="page.js?v=3"></script>
+<script src="shared.js?v=4"></script>
+<script src="page.js?v=4"></script>
 </body>
 </html>
