@@ -1,0 +1,47 @@
+/* ======================================================================
+   arrange.css - the Cards / List switch and the list view
+   Same rows as the cards in style.css, laid out flat. Loaded after it.
+   ====================================================================== */
+#view{flex:none}
+#q{flex:1 1 120px}#show{flex:0 1 150px}#sort{flex:0 1 130px}   /* make room for the switch on one line */
+#view span{padding:0 9px}
+#view svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#how{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-8px 0 16px;color:var(--soft)}
+
+/* ---------- Rows ---------- */
+.grip,.pos{display:none}
+.list #wall{display:block;margin-bottom:96px;border-top:1px solid var(--line)}
+.list .gift{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line);background:var(--bg)}
+.list .gift a{flex:1;display:grid;grid-template-columns:104px 1fr;column-gap:16px;align-content:center;border-radius:8px}
+.list .gift .paper{grid-row:1/3;border-radius:7px;background-size:28px 28px}
+.list .gift h3{font-size:17px;margin:0;align-self:end;text-wrap:wrap}
+.list .gift .meta{align-self:start;font-size:14px}
+.list .gift .about{display:none}
+.list .gift a:hover .paper.open img{transform:none}
+.list .n{position:static;flex:none;background:none;padding:0 6px;min-width:58px}
+.list .seen,.list .del{position:static;flex:none;width:44px;height:44px}
+.list .seen i{background:var(--panel)}.list .seen[aria-pressed=true] i{background:#1f8a5b}
+
+/* ---------- Number box and grip ---------- */
+.list .pos{display:block;flex:none;width:52px;height:40px;padding:0;border:1px solid transparent;border-radius:8px;background:none;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.list .pos:hover{border-color:var(--line)}.list .pos:focus{background:var(--panel);border-color:var(--gold);outline:none}
+.list.ranked .grip{display:grid;place-items:center;flex:none;width:36px;height:48px;border:0;border-radius:8px;background:none;color:var(--soft);cursor:grab;touch-action:none}
+.grip svg{width:12px;height:20px;stroke:currentColor;stroke-width:3.4;stroke-linecap:round}
+.grip:hover{background:var(--panel);color:var(--ink)}
+
+/* ---------- While dragging ---------- */
+.moving,.moving *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.dragging{z-index:6;border-radius:10px;border-color:transparent!important;background:#1d352e!important;box-shadow:0 10px 30px #000a;pointer-events:none}
+.dropline{position:fixed;z-index:7;height:4px;border-radius:2px;background:var(--gold);pointer-events:none}
+
+/* In list view the "Saving" note floats, so the rows don't shift under your finger */
+.list #sync{position:fixed;right:16px;top:16px;z-index:8;margin:0;max-width:min(420px,calc(100vw - 32px));box-shadow:0 6px 24px #000a;border:1px solid var(--line)}
+
+@media(max-width:820px){
+  #q{flex:1 1 55%}#show,#sort{flex:1 1 40%}#view{width:auto}#view label{flex:none}
+  .list .gift{gap:2px}
+  .list .gift a{grid-template-columns:64px 1fr;column-gap:10px}
+  .list .gift h3{font-size:16px}
+  .list .n,.list .seen{display:none}        /* the rating moves out of the way; ticking is in card view */
+  .list.ranked .grip{width:32px}.list .pos{width:38px;font-size:16px}
+}

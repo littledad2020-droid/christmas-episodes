@@ -6,7 +6,7 @@
      you come back to the tab, and every few minutes. No key needed.
    - Changing: needs a GitHub key, typed in once per device and kept in that
      browser only. It is never written into these files.
-   - Each change is stored as a small instruction ("remove X", "add Y").
+   - Each change is stored as a small instruction ("remove X", "move Y").
      When saving, the newest list is fetched, the instructions are applied
      to it, and it is written back. So two devices can edit at the same time
      without wiping out each other's changes.
@@ -75,6 +75,7 @@ const from64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/
 /* ---------- Changes ---------- */
 const spot = r => r.ShowConst ? [r.ShowConst, r.StremioSeason || r.Season, r.StremioEpisode || r.Episode].join(':') : r.Const;
 const same = (a, b) => a.Const === b.Const || spot(a) === spot(b);   // same episode, even if its id was written differently
+const byPosition = (a, b) => (+a.Position || 1e9) - (+b.Position || 1e9);
 function applyOp(t, op) {
   if (op.do === 'remove') t.rows = t.rows.filter(r => r.Const !== op.id);
   if (op.do === 'seen') {
@@ -85,7 +86,16 @@ function applyOp(t, op) {
     for (const h of Object.keys(op.row)) if (!t.head.includes(h)) t.head.push(h);
     // new episodes go to the end; an undone removal goes back to its old position
     t.rows.push({ ...op.row, Position: op.row.Position || String(Math.max(0, ...t.rows.map(r => +r.Position || 0)) + 1) });
-    t.rows.sort((a, b) => (+a.Position || 1e9) - (+b.Position || 1e9));
+    t.rows.sort(byPosition);
+  }
+  if (op.do === 'move') {              // put one entry right before or after another, then number everything 1, 2, 3...
+    t.rows.sort(byPosition);
+    const row = t.rows.find(r => r.Const === op.id), to = t.rows.find(r => r.Const === op.to);
+    if (!row || !to || row === to) return;   // one of them was removed on another device in the meantime
+    t.rows.splice(t.rows.indexOf(row), 1);
+    t.rows.splice(t.rows.indexOf(to) + (op.after ? 1 : 0), 0, row);
+    if (!t.head.includes('Position')) t.head.unshift('Position');
+    t.rows.forEach((r, i) => { r.Position = String(i + 1) });
   }
 }
 // Every edit goes through here: show it at once, then save it a moment later
@@ -156,7 +166,10 @@ async function refresh() {
   }
 }
 
+let statusTimer = 0;
 function status(text, retry) {
+  clearTimeout(statusTimer);
+  if (text && !retry && text !== 'Saving…') statusTimer = setTimeout(() => status(''), 7000);   // good news fades away by itself
   $('sync').hidden = !text; $('synctext').textContent = text; $('retry').hidden = !retry;
 }
 

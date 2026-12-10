@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="arrange.css?v=1">
 </head>
 <body>
 
@@ -28,6 +29,10 @@
     <label><input type="radio" name="app" value="web"><span>Stremio Web</span></label>
   </div>
   <input class="field" id="q" type="search" placeholder="Search" aria-label="Search episodes">
+  <div class="seg" id="view" role="radiogroup" aria-label="View">
+    <label title="Cards"><input type="radio" name="view" value="cards" aria-label="Cards"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z"/></svg></span></label>
+    <label title="List, with drag to reorder"><input type="radio" name="view" value="list" aria-label="List"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h.01M3 10h.01M3 15h.01M7 5h10M7 10h10M7 15h10"/></svg></span></label>
+  </div>
   <select class="field" id="show" aria-label="Filter by show"><option value="">Everything</option></select>
   <select class="field" id="sort" aria-label="Sort by"><option value="rank">List order</option><option value="rating">Top rated</option><option value="votes">Most votes</option><option value="short">Shortest first</option><option value="long">Longest first</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="show">By show</option><option value="title">Title A to Z</option></select>
   <label class="chk"><input type="checkbox" id="hide">Hide seen</label>
@@ -40,18 +45,19 @@
   <div class="notice" id="old" hidden><span id="oldtext"></span><button class="small" id="oldsave" type="button">Use on every device</button><button class="small" id="olddrop" type="button">Forget them</button></div>
   <div class="notice" id="sync" role="status" hidden><span id="synctext"></span><button class="small" id="retry" type="button" hidden>Try again</button></div>
   <p id="hint"></p>
+  <div id="how" hidden><span id="howtext"></span><button class="small" id="toranked" type="button" hidden>Sort by List order</button></div>
   <ul id="wall"></ul>
   <div class="msg" id="none" hidden><h2>Nothing matches that</h2><p>Try a different search, or clear the filters to see the whole list.</p><button class="btn" id="clear" type="button">Clear filters</button></div>
   <div class="msg" id="fail" hidden><h2>The list didn't load</h2><p id="why"></p><button class="btn" id="again2" type="button">Try again</button></div>
 </main>
 <div id="toast" role="status" hidden><span id="toasttext"></span><button class="btn" id="undo" type="button">Undo</button></div>
-<footer><div class="wrap">Ranking from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Ratings and runtimes: information courtesy of <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a>, used with permission, as of December 10, 2026. Screenshots come from Stremio's image server.
+<footer><div class="wrap">The order started from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Ratings and runtimes: information courtesy of <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a>, used with permission, as of December 10, 2026. Screenshots come from Stremio's image server.
   <span id="lockbox" hidden>This device can edit the list. <button class="small" id="lock" type="button">Lock editing</button></span></div></footer>
 
 <!-- ============ UNLOCK EDITING (once per device) ============ -->
 <dialog id="keybox" aria-labelledby="keytitle"><form id="keyform">
   <h2 id="keytitle">Unlock editing on this device</h2>
-  <p>Paste your GitHub key once and this device can tick and remove episodes for everyone. It stays in this browser.</p>
+  <p>Paste your GitHub key once and this device can tick, remove and reorder episodes for everyone. It stays in this browser.</p>
   <input type="text" name="username" value="christmas-episodes" autocomplete="username" hidden>
   <label for="keyinput">GitHub key</label>
   <input class="field" id="keyinput" type="password" autocomplete="current-password" spellcheck="false" required>
@@ -60,7 +66,8 @@
   <p class="fine">No key yet? <a href="https://github.com/settings/personal-access-tokens/new?name=Christmas+episodes&amp;description=Lets+my+Christmas+episodes+page+save+changes&amp;target_name=littledad2020-droid&amp;expires_in=365&amp;contents=write" target="_blank" rel="noopener">Make one on GitHub</a>. Under Repository access, choose "Only select repositories" and pick christmas-episodes.</p>
 </form></dialog>
 
-<script src="shared.js?v=4"></script>
-<script src="page.js?v=5"></script>
+<script src="shared.js?v=5"></script>
+<script src="page.js?v=6"></script>
+<script src="arrange.js?v=1"></script>
 </body>
 </html>
