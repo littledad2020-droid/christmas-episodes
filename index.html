@@ -84,6 +84,7 @@ h1{font-size:clamp(34px,5vw,52px)}
   <select class="field" id="sort" aria-label="Sort by"><option value="rank">By rank</option><option value="show">By show</option><option value="old">Oldest first</option><option value="new">Newest first</option></select>
   <label class="chk"><input type="checkbox" id="hide">Hide seen</label>
   <label class="chk" id="shotbox"><input type="checkbox" id="shots">Screenshots</label>
+  <label class="chk"><input type="checkbox" id="edit">Edit list</label>
 </div></div>
 
 <!-- ============ THE WALL OF PRESENTS ============ -->
@@ -108,6 +109,14 @@ h1{font-size:clamp(34px,5vw,52px)}
 .seen:hover svg{opacity:.6}
 .seen[aria-pressed=true] i{background:#1c6b4f;border-color:#fbf3e1}
 .seen[aria-pressed=true] svg{opacity:1;stroke:#fff}
+/* edit mode: a remove button on every present, and an undo bar */
+.del{position:absolute;top:4px;left:4px;width:44px;height:44px;border:0;background:none;padding:6px;cursor:pointer;display:none;place-items:center}
+.editing .del{display:grid}
+.del i{width:30px;height:30px;border-radius:50%;background:#a51d2d;border:2px solid #fbf3e1;display:grid;place-items:center}
+.del svg{width:14px;height:14px;stroke:#fff;stroke-width:3.5;stroke-linecap:round;fill:none}.del:hover i{background:#7d0f1d}
+#gone{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:14px 0 0}
+.small{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #4d7f70;background:none;cursor:pointer;font-weight:600}.small:hover{background:var(--deep)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:8px 8px 8px 20px;border-radius:28px;background:var(--tag);color:var(--tagink);box-shadow:0 4px 0 var(--deep)}
 /* a seen episode is an opened present: ribbon off, paper faded */
 .done .paper svg{display:none}.done .paper{filter:saturate(.45) brightness(.72)}.done{background:#d9d3c2}
 /* screenshot sits on the wrapping paper, which stays visible as a frame; the ribbon shows until it loads */
@@ -122,11 +131,13 @@ footer a{color:var(--ink)}
 </style>
 <main class="wrap">
   <p id="hint"></p>
+  <div id="gone" hidden><span id="gonetext"></span><button class="small" id="copy" type="button">Copy their names</button><button class="small" id="restore" type="button">Put them all back</button></div>
   <ul id="wall"></ul>
   <div class="msg" id="none" hidden><h2>No presents match that</h2><p>Try a different search, or clear the filters to see the whole pile.</p><button class="btn" id="clear" type="button">Clear filters</button></div>
   <div class="msg" id="fail" hidden><h2>Couldn't load episodes.csv</h2><p id="why"></p><label class="btn" for="file">Choose the CSV</label> <input id="file" type="file" accept=".csv,text/csv" style="max-width:100%;margin-top:12px"></div>
 </main>
-<footer><div class="wrap">Ranking from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Screenshots come from Stremio's image server. Seen ticks are saved in this browser only.</div></footer>
+<div id="toast" role="status" hidden><span id="toasttext"></span><button class="btn" id="undo" type="button">Undo</button></div>
+<footer><div class="wrap">Ranking from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Screenshots come from Stremio's image server. Seen ticks and removed episodes are saved in this browser only.</div></footer>
 
 <script>
 {
@@ -157,7 +168,9 @@ const seen = new Set(load('seen', []));
 // App links are unreliable inside Claude's own viewer, so start on Stremio Web there
 let app = load('app', window.claude ? 'web' : 'stremio');
 let shots = load('shots', true);
-let eps = [], pick = null;
+// "everything" is the full CSV; "eps" is what's left after the episodes removed in this browser
+const removed = new Set(load('removed', []));
+let everything = [], eps = [], pick = null, lastGone = null, toastTimer = 0;
 
 /* ---------- CSV parser: handles quotes, commas in titles, CRLF and BOM ---------- */
 function parseCSV(text) {
@@ -285,11 +298,11 @@ function drawLights() {
 /* ---------- Tonight's pick: random, preferring episodes you haven't seen ---------- */
 function newPick() {
   const fresh = eps.filter(x => !seen.has(x.id) && x !== pick), pool = fresh.length ? fresh : eps;
-  pick = pool[Math.floor(Math.random() * pool.length)]; drawPick();
+  pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; drawPick();
 }
 function drawPick() {
+  $('pick').hidden = !pick;
   if (!pick) return;
-  $('pick').hidden = false;
   $('pick').innerHTML = `${paper(pick)}<div class="body"><span class="lab">Tonight's pick</span><h2>${esc(pick.title)}</h2>
     <span class="meta">${pick.show ? esc(pick.show) + ', ' : ''}${esc(where(pick))}</span>
     <div class="row"><a class="btn" id="pickopen" ${attrs(pick)}>Open</a><button class="btn ghost" id="again" type="button">Pick another</button></div></div>`;
@@ -307,11 +320,29 @@ function draw() {
   $('wall').innerHTML = list.sort(by[sort]).map(x => { const d = seen.has(x.id); return `<li class="gift${d ? ' done' : ''}">
     <a ${attrs(x)}>${paper(x)}<div class="tag"><h3>${esc(x.title)}</h3><span class="s">${esc(x.show || 'TV movie')}</span>
     <span class="m"><span>${esc([x.show && where(x), x.year].filter(Boolean).join(', '))}</span><span class="n">${x.rank}</span></span></div></a>
-    <button class="seen" type="button" data-id="${esc(x.id)}" aria-pressed="${d}" aria-label="Seen: ${esc(x.title)}" title="Mark as seen"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg></i></button></li>` }).join('');
+    <button class="seen" type="button" data-id="${esc(x.id)}" aria-pressed="${d}" aria-label="Seen: ${esc(x.title)}" title="Mark as seen"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg></i></button>
+    <button class="del" type="button" data-id="${esc(x.id)}" aria-label="Remove: ${esc(x.title)}" title="Remove from this page"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></i></button></li>` }).join('');
   $('none').hidden = list.length > 0 || !eps.length;
   $('hint').textContent = eps.length ? HINT[app] : '';
   const left = eps.filter(x => !seen.has(x.id)).length;
   if (eps.length) $('count').textContent = left === eps.length ? `${left} presents, none opened yet. Pick one and press play.` : left ? `${left} still to open, ${eps.length - left} seen.` : 'Every present opened. Merry Christmas!';
+}
+/* ---------- Removing episodes ----------
+   This hides them in this browser only. episodes.csv is not changed, because
+   the site is public and a page that could edit the list would need a password. */
+const goneList = () => everything.filter(x => removed.has(x.id));
+function applyRemoved() {
+  eps = everything.filter(x => !removed.has(x.id));
+  save('removed', [...removed]);
+  const n = goneList().length, shown = $('show').value;
+  $('head').textContent = `The ${eps.length} best Christmas episodes`;
+  $('gone').hidden = !n || !$('edit').checked;
+  $('gonetext').textContent = `${n} removed on this device.`;
+  $('show').innerHTML = '<option value="">All shows</option>' + [...new Set(eps.map(x => x.show).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  $('show').value = shown; if ($('show').selectedIndex < 0) $('show').value = '';   // its last episode may be gone
+  if (!eps.includes(pick)) newPick();
+  if (!eps.length) $('count').textContent = 'Every episode has been removed. Turn on "Edit list" to put them back.';
+  all();
 }
 const all = () => { draw(); drawPick(); drawLights() };
 
@@ -319,10 +350,8 @@ const all = () => { draw(); drawPick(); drawLights() };
 function start(text) {
   const found = parseCSV(text).filter(r => r.Const).map(toEpisode);
   if (!found.length) throw Error('The file has no rows with a "Const" (IMDb id) column.');
-  eps = found; look.clear(); eps.forEach(paperFor);   // fix each show's paper in list order
-  $('show').innerHTML = '<option value="">All shows</option>' + [...new Set(eps.map(x => x.show).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  $('head').textContent = `The ${eps.length} best Christmas episodes`;
-  $('fail').hidden = true; newPick(); all();
+  everything = found; look.clear(); everything.forEach(paperFor);   // fix each show's paper in list order
+  $('fail').hidden = true; pick = null; applyRemoved();
 }
 function fail(e) {
   $('count').textContent = "The list didn't load."; $('fail').hidden = false;
@@ -347,6 +376,23 @@ $('wall').addEventListener('click', e => {
   const id = b.dataset.id; seen.has(id) ? seen.delete(id) : seen.add(id);
   save('seen', [...seen]); draw(); drawLights();
   [...document.querySelectorAll('.seen')].find(x => x.dataset.id === id)?.focus({ preventScroll: true });
+});
+$('edit').addEventListener('change', e => { document.body.classList.toggle('editing', e.target.checked); $('gone').hidden = !e.target.checked || !goneList().length });
+$('wall').addEventListener('click', e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  const i = [...document.querySelectorAll('.del')].indexOf(b);
+  lastGone = b.dataset.id; removed.add(lastGone); applyRemoved();
+  $('toasttext').textContent = `Removed ${everything.find(x => x.id === lastGone).title}`; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true }, 8000);
+  const left = document.querySelectorAll('.del'); left[Math.min(i, left.length - 1)]?.focus({ preventScroll: true });
+});
+$('undo').addEventListener('click', () => { removed.delete(lastGone); $('toast').hidden = true; applyRemoved() });
+$('restore').addEventListener('click', () => { removed.clear(); $('toast').hidden = true; applyRemoved() });
+// Copies a ready-to-paste request, for taking episodes off the real list on every device
+$('copy').addEventListener('click', async () => {
+  const text = 'Please delete these from my Christmas episodes page:\n' + goneList().map(x => `${x.show ? x.show + ': ' : ''}${x.title} (${x.id})`).join('\n');
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied' } catch { $('copy').textContent = "Couldn't copy" }
+  setTimeout(() => { $('copy').textContent = 'Copy their names' }, 2000);
 });
 $('file').addEventListener('change', e => e.target.files[0]?.text().then(start).catch(fail));
 const lightsObserver = new ResizeObserver(drawLights); lightsObserver.observe($('lights'));
