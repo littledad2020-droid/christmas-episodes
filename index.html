@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Christmas episodes</title>
+<title>Christmas episodes and movies</title>
 <!-- Limits what this page may load and talk to. The GitHub key is kept in the browser, so nothing unexpected should run here. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d8263f'/%3E%3Cpath d='M13 4h6v24h-6zM4 13h24v6H4z' fill='%23fff'/%3E%3C/svg%3E">
@@ -16,8 +16,8 @@
 <!-- ============ TOP: lights and title, over the random episode's picture ============ -->
 <header class="hero">
   <svg id="lights" aria-hidden="true"></svg>
-  <div class="wrap title"><h1 id="head">Christmas episodes</h1><span id="count">Loading the list…</span></div>
-  <section id="pick" aria-label="Random episode" hidden></section>
+  <div class="wrap title"><h1 id="head">Christmas episodes and movies</h1><span id="count">Loading the list…</span></div>
+  <section id="pick" aria-label="Random pick" hidden></section>
 </header>
 
 <!-- ============ CONTROLS ============ -->
@@ -28,8 +28,8 @@
     <label><input type="radio" name="app" value="web"><span>Stremio Web</span></label>
   </div>
   <input class="field" id="q" type="search" placeholder="Search" aria-label="Search episodes">
-  <select class="field" id="show" aria-label="Filter by show"><option value="">All shows</option></select>
-  <select class="field" id="sort" aria-label="Sort by"><option value="rank">List order</option><option value="rating">Top rated</option><option value="votes">Most votes</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="show">By show</option><option value="title">Title A to Z</option></select>
+  <select class="field" id="show" aria-label="Filter by show"><option value="">Everything</option></select>
+  <select class="field" id="sort" aria-label="Sort by"><option value="rank">List order</option><option value="rating">Top rated</option><option value="votes">Most votes</option><option value="short">Shortest first</option><option value="long">Longest first</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="show">By show</option><option value="title">Title A to Z</option></select>
   <label class="chk"><input type="checkbox" id="hide">Hide seen</label>
   <label class="chk"><input type="checkbox" id="shots">Screenshots</label>
   <label class="chk"><input type="checkbox" id="edit">Edit list</label>
@@ -45,7 +45,7 @@
   <div class="msg" id="fail" hidden><h2>The list didn't load</h2><p id="why"></p><button class="btn" id="again2" type="button">Try again</button></div>
 </main>
 <div id="toast" role="status" hidden><span id="toasttext"></span><button class="btn" id="undo" type="button">Undo</button></div>
-<footer><div class="wrap">Ranking from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Ratings: information courtesy of <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a>, used with permission, as of December 10, 2026. Screenshots come from Stremio's image server.
+<footer><div class="wrap">Ranking from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Ratings and runtimes: information courtesy of <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a>, used with permission, as of December 10, 2026. Screenshots come from Stremio's image server.
   <span id="lockbox" hidden>This device can edit the list. <button class="small" id="lock" type="button">Lock editing</button></span></div></footer>
 
 <!-- ============ UNLOCK EDITING (once per device) ============ -->
@@ -61,6 +61,6 @@
 </form></dialog>
 
 <script src="shared.js?v=4"></script>
-<script src="page.js?v=4"></script>
+<script src="page.js?v=5"></script>
 </body>
 </html>
