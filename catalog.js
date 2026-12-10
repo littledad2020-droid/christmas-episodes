@@ -21,9 +21,8 @@ function catalogText(t) {   // t: { head, rows } as parsed from episodes.csv
       type: episode ? 'series' : 'movie',
       name: !episode || title.includes(r.Show) ? title : `${r.Show}: ${title}`,
       poster: `https://images.metahub.space/poster/medium/${episode ? show : r.Const}/img`,   // the show's poster for an episode
-      releaseInfo: r.Year || undefined,
-      description: r.Description || undefined
+      releaseInfo: r.Year || undefined   // descriptions come from the title's own page in Stremio, keeping this file small
     };
   }).filter(Boolean);
-  return JSON.stringify({ metas }, null, 1) + '\n';
+  return JSON.stringify({ metas }) + '\n';
 }
