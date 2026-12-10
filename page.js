@@ -17,7 +17,7 @@ function toEpisode(r, i) {
     aired: more.Aired || r.Year || '', rating: +more.Rating || 0, votes: +more.Votes || 0, mins: +more.Runtime || 0,
     id: r.Const, rank: +r.Position || i + 1, title: r.Title || r.Const, show: r.Show || '', year: r.Year || '', about: r.Description || '',
     showId: r.ShowConst, s: own ? r.StremioSeason : r.Season, e: own ? r.StremioEpisode : r.Episode,
-    image: r.Image || '', movie: /movie/i.test(type), kind: /tv/i.test(type) ? 'TV special' : 'Movie'
+    image: r.Image || '', movie: /movie/i.test(type), kind: /tv/i.test(type) ? 'TV special' : /short/i.test(type) ? 'Short' : 'Movie'
   };
 }
 
@@ -131,7 +131,7 @@ function newPick() {
 function drawPick() {
   $('pick').hidden = !pick;
   if (!pick) return;
-  $('pick').innerHTML = `${paper(pick, 'w1280')}<div class="wrap over"><span class="lab">Random ${pick.movie ? pick.kind.replace(/^M/, 'm') : 'episode'}</span><h2>${esc(pick.title)}</h2>
+  $('pick').innerHTML = `${paper(pick, 'w1280')}<div class="wrap over"><span class="lab">Random ${pick.movie ? pick.kind.replace(/^[MS]/, c => c.toLowerCase()) : 'episode'}</span><h2>${esc(pick.title)}</h2>
     <p class="meta">${esc([pick.show, where(pick), dateOf(pick), length(pick), pick.rating && `★ ${pick.rating.toFixed(1)} on IMDb`].filter(Boolean).join(' · '))}</p>${pick.about ? `<p class="about">${esc(pick.about)}</p>` : ''}
     <div class="row"><a class="btn" ${attrs(pick)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z"/></svg>Watch</a><button class="btn ghost" id="again" type="button">Try another</button></div></div>`;
 }
