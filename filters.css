@@ -1,0 +1,43 @@
+/* ======================================================================
+   filters.css - the Filters button, its panel, and the active-filter labels
+   ====================================================================== */
+#openfilters{flex:none;display:flex;align-items:center;gap:9px;padding:0 16px;font-weight:700;cursor:pointer}
+#openfilters:hover{border-color:#4a6a60}#openfilters.on{border-color:var(--gold)}
+#openfilters svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#filtercount{min-width:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#2a1c00;font-size:14px;line-height:22px;text-align:center}
+
+/* ---------- What is filtered right now, above the list ---------- */
+#active{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 20px}
+#active b{margin-right:6px}
+.tag{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 10px 0 14px;border:1px solid var(--line);border-radius:19px;background:var(--panel);cursor:pointer}
+.tag:hover{border-color:#4a6a60}
+.tag svg{width:13px;height:13px;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;fill:none}
+.tag.plain{background:none;border-color:transparent;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- The panel: slides over the right side, fills a phone ---------- */
+#filters{position:fixed;inset:0 0 0 auto;width:min(460px,100vw);max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--bg)}
+#filters[open]{display:flex;flex-direction:column}
+#filters::backdrop{background:#0006}
+#filters header,#filters .foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px}
+#filters header{border-bottom:1px solid var(--line)}#filters .foot{border-top:1px solid var(--line)}
+#filters h2{font-size:22px}
+#closefilters{width:44px;height:44px;border:0;border-radius:8px;background:none;cursor:pointer;display:grid;place-items:center}
+#closefilters:hover{background:var(--panel)}
+#closefilters svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;fill:none}
+#filterbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:6px 20px 28px}
+#filters fieldset{border:0;margin:22px 0 0;padding:0}
+#filters legend{padding:0;margin-bottom:10px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+#filters .chip{position:relative;font-weight:500;cursor:pointer;max-width:100%}
+.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chip span{display:block;padding:7px 13px;border:1px solid var(--line);border-radius:19px;background:var(--panel)}
+.chip small{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.chip:hover span{border-color:#4a6a60}
+.chip.zero span{opacity:.5}
+.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:#0a1613;font-weight:700}
+.chip input:checked+span small{color:#3c5048}
+.chip input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+#showmode{margin-bottom:10px}#filters .seg label{flex:1;font-weight:500}#filters .seg span{justify-content:center}
+#filters #findshow{margin:0 0 12px;background:var(--panel)}
+
+@media(max-width:820px){#openfilters{flex:1 1 40%;justify-content:center}}

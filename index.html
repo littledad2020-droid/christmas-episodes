@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="arrange.css?v=1">
+<link rel="stylesheet" href="filters.css?v=1">
 </head>
 <body>
 
@@ -33,7 +34,7 @@
     <label title="Cards"><input type="radio" name="view" value="cards" aria-label="Cards"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z"/></svg></span></label>
     <label title="List, with drag to reorder"><input type="radio" name="view" value="list" aria-label="List"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h.01M3 10h.01M3 15h.01M7 5h10M7 10h10M7 15h10"/></svg></span></label>
   </div>
-  <select class="field" id="show" aria-label="Filter by show"><option value="">Everything</option></select>
+  <button class="field" id="openfilters" type="button" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3"/></svg>Filters<span id="filtercount" hidden></span></button>
   <select class="field" id="sort" aria-label="Sort by"><option value="rank">List order</option><option value="rating">Top rated</option><option value="votes">Most votes</option><option value="short">Shortest first</option><option value="long">Longest first</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="show">By show</option><option value="title">Title A to Z</option></select>
   <label class="chk"><input type="checkbox" id="hide">Hide seen</label>
   <label class="chk"><input type="checkbox" id="shots">Screenshots</label>
@@ -46,6 +47,7 @@
   <div class="notice" id="sync" role="status" hidden><span id="synctext"></span><button class="small" id="retry" type="button" hidden>Try again</button></div>
   <p id="hint"></p>
   <div id="how" hidden><span id="howtext"></span><button class="small" id="toranked" type="button" hidden>Sort by List order</button></div>
+  <div id="active" hidden></div>
   <ul id="wall"></ul>
   <div class="msg" id="none" hidden><h2>Nothing matches that</h2><p>Try a different search, or clear the filters to see the whole list.</p><button class="btn" id="clear" type="button">Clear filters</button></div>
   <div class="msg" id="fail" hidden><h2>The list didn't load</h2><p id="why"></p><button class="btn" id="again2" type="button">Try again</button></div>
@@ -53,6 +55,20 @@
 <div id="toast" role="status" hidden><span id="toasttext"></span><button class="btn" id="undo" type="button">Undo</button></div>
 <footer><div class="wrap">The order started from <a href="https://www.imdb.com/list/ls566794008/" target="_blank" rel="noopener">this IMDb list</a>. Ratings and runtimes: information courtesy of <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a>, used with permission, as of December 10, 2026. Screenshots come from Stremio's image server.
   <span id="lockbox" hidden>This device can edit the list. <button class="small" id="lock" type="button">Lock editing</button></span></div></footer>
+
+<!-- ============ FILTERS (filled in by filters.js) ============ -->
+<dialog id="filters" aria-labelledby="filtertitle">
+  <header><h2 id="filtertitle">Filters</h2><button id="closefilters" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button></header>
+  <div id="filterbody">
+    <div id="groups"></div>
+    <fieldset><legend>Shows</legend>
+      <div class="seg" id="showmode"><label><input type="radio" name="showmode" value="only" checked><span>Only these</span></label><label><input type="radio" name="showmode" value="except"><span>All except these</span></label></div>
+      <input class="field" id="findshow" type="search" placeholder="Find a show" aria-label="Find a show">
+      <div class="chips" id="showlist"></div>
+    </fieldset>
+  </div>
+  <div class="foot"><button class="small" id="resetfilters" type="button">Clear all</button><button class="btn" id="donefilters" type="button">Done</button></div>
+</dialog>
 
 <!-- ============ UNLOCK EDITING (once per device) ============ -->
 <dialog id="keybox" aria-labelledby="keytitle"><form id="keyform">
@@ -67,7 +83,8 @@
 </form></dialog>
 
 <script src="shared.js?v=5"></script>
-<script src="page.js?v=6"></script>
+<script src="filters.js?v=1"></script>
+<script src="page.js?v=7"></script>
 <script src="arrange.js?v=1"></script>
 </body>
 </html>

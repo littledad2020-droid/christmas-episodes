@@ -5,7 +5,7 @@
 let app = load('app', 'stremio');        // which app links open in (per device)
 let shots = load('shots', true);         // screenshots on or off (per device)
 let nuvioReady = load('nuvio', false);   // has this page been added to Nuvio as an add-on? (per device)
-let info = new Map();                     // id -> { Aired, Rating, Votes, Runtime }, from ratings.csv
+let info = new Map();                     // id -> { Aired, Rating, Votes, Runtime, Genres }, from the two facts files
 let eps = [], seen = new Set(), pick = null, undoOp = null, toastTimer = 0;
 
 /* ---------- List row -> episode ---------- */
@@ -17,20 +17,28 @@ function toEpisode(r, i) {
     aired: more.Aired || r.Year || '', rating: +more.Rating || 0, votes: +more.Votes || 0, mins: +more.Runtime || 0,
     id: r.Const, rank: +r.Position || i + 1, title: r.Title || r.Const, show: r.Show || '', year: r.Year || '', about: r.Description || '',
     showId: r.ShowConst, s: own ? r.StremioSeason : r.Season, e: own ? r.StremioEpisode : r.Episode,
+    genres: ((info.get(r.ShowConst || r.Const) || {}).Genres || '').split('|').filter(Boolean),   // a show's genres count for all its episodes
     image: r.Image || '', movie: /movie/i.test(type), kind: /tv/i.test(type) ? 'TV special' : /short/i.test(type) ? 'Short' : 'Movie'
   };
 }
 
-/* ---------- Ratings, air dates and runtimes ----------
-   ratings.csv (Const, Aired, Rating, Votes, Runtime in minutes) sits beside this page.
-   It is a snapshot of IMDb's public data files. Anything missing from it still works; it
-   just shows its year, has no star rating or runtime, and sorts last by those. */
+/* ---------- Ratings, air dates, runtimes and genres ----------
+   Two files sit beside this page, both a snapshot of IMDb's public data files:
+     ratings.csv     Const, Aired, Rating, Votes, Runtime in minutes
+     more-facts.csv  the same plus Genres (split by |). It holds the genres of each show
+                     and film, and everything about titles added later.
+   Anything missing still works; it just shows less and sorts last. */
 async function loadInfo() {
-  try {
-    const r = await fetch('ratings.csv', { cache: 'no-cache' }); if (!r.ok) return;
-    info = new Map(parseCSV(await r.text()).rows.map(x => [x.Const, x]));
-    if (table.rows.length) render();
-  } catch {}
+  const read = name => fetch(name, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
+  const all = new Map();
+  for (const text of await Promise.all(['ratings.csv', 'more-facts.csv'].map(read))) {
+    if (!text) continue;
+    for (const x of parseCSV(text).rows) {
+      const filled = Object.fromEntries(Object.entries(x).filter(([, v]) => v));   // a blank never overwrites a known value
+      all.set(x.Const, { ...all.get(x.Const), ...filled });
+    }
+  }
+  info = all; if (table.rows.length) render();
 }
 function dateOf(x) {                      // "Dec 9, 2010", or just the year if that's all we know
   const [y, m, d] = x.aired.split('-').map(Number); if (!d) return x.aired;
@@ -125,7 +133,8 @@ function drawLights() {
 
 /* ---------- Random episode at the top, preferring episodes you haven't seen ---------- */
 function newPick() {
-  const fresh = eps.filter(x => !seen.has(x.id) && x.id !== pick?.id), pool = fresh.length ? fresh : eps;
+  const shown = matching(), from = shown.length ? shown : eps;   // respects the filters, so "Try another" can stay within, say, movies
+  const fresh = from.filter(x => !seen.has(x.id) && x.id !== pick?.id), pool = fresh.length ? fresh : from;
   pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; drawPick();
 }
 function drawPick() {
@@ -149,10 +158,8 @@ $('hint').addEventListener('click', e => {
   if (act === 'add') location.href = `nuvio://${SITE}manifest.json`;   // Nuvio asks before adding anything
   nuvioReady = act !== 'off'; save('nuvio', nuvioReady); drawWall(); drawPick();
 });
-const MOVIES = '*movies';   // the show filter's value for everything that isn't part of a show
 function drawWall() {
-  const q = $('q').value.trim().toLowerCase(), show = $('show').value, sort = $('sort').value;
-  const list = eps.filter(x => (!q || `${x.title} ${x.show} ${x.about}`.toLowerCase().includes(q)) && (!show || (show === MOVIES ? x.movie : x.show === show)) && !($('hide').checked && seen.has(x.id)));
+  const list = matching(), sort = $('sort').value;   // matching() lives in filters.js
   const order = (a, b) => a.rank - b.rank;   // the list's own order, also used to settle ties
   const by = { rank: order,
     rating: (a, b) => b.rating - a.rating || b.votes - a.votes || order(a, b),
@@ -169,20 +176,19 @@ function drawWall() {
     <button class="seen" type="button" data-id="${esc(x.id)}" aria-pressed="${d}" aria-label="Seen: ${esc(x.title)}" title="Mark as seen"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg></i></button>
     <button class="del" type="button" data-id="${esc(x.id)}" aria-label="Remove: ${esc(x.title)}" title="Remove from the list"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></i></button></li>` }).join('');
   $('none').hidden = list.length > 0 || !eps.length;
-  drawHint();
+  drawHint(); drawFilters();
 }
 
 /* ---------- Redraw everything from the list ---------- */
 function render() {
   eps = table.rows.filter(r => !oldRemoved.has(r.Const)).map(toEpisode);
+  [...eps].sort((a, b) => a.rank - b.rank).forEach((x, i) => { x.place = i + 1 });   // 1, 2, 3... even if numbers are missing in the file
   const ticked = table.rows.filter(r => /^yes$/i.test(r.Seen || '')).map(r => r.Const);
   seen = new Set([...ticked, ...oldSeen]);
-  const left = eps.filter(x => !seen.has(x.id)).length, shown = $('show').value;
+  const left = eps.filter(x => !seen.has(x.id)).length;
   $('head').textContent = `${eps.length} Christmas episodes and movies`;
   $('count').textContent = !eps.length ? 'The list is empty.'
     : left === eps.length ? `${left} to watch` : left ? `${left} to watch, ${eps.length - left} seen` : 'All watched. Merry Christmas!';
-  $('show').innerHTML = '<option value="">Everything</option>' + (eps.some(x => x.movie) ? `<option value="${MOVIES}">Movies</option>` : '') + [...new Set(eps.map(x => x.show).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  $('show').value = shown; if ($('show').selectedIndex < 0) $('show').value = '';   // its last episode may be gone
   // Keep the same pick if it's still on the list
   pick = eps.find(x => x.id === pick?.id) || null;
   pick ? drawPick() : newPick();
@@ -203,8 +209,8 @@ $('shots').checked = shots; setShots(shots);
 $('shots').addEventListener('change', e => { setShots(e.target.checked); save('shots', shots); drawWall(); drawPick() });
 $('sort').value = load('sort', 'rank'); if ($('sort').selectedIndex < 0) $('sort').value = 'rank';   // remembered per device
 $('sort').addEventListener('change', e => save('sort', e.target.value));
-for (const id of ['q', 'show', 'sort', 'hide']) $(id).addEventListener('input', drawWall);
-$('clear').addEventListener('click', () => { $('q').value = ''; $('show').value = ''; $('hide').checked = false; drawWall() });
+for (const id of ['q', 'sort', 'hide']) $(id).addEventListener('input', drawWall);
+$('clear').addEventListener('click', clearFilters);
 $('again2').addEventListener('click', () => { $('fail').hidden = true; refresh() });
 $('pick').addEventListener('click', e => { if (e.target.id === 'again') { newPick(); $('again').focus() } });
 $('edit').addEventListener('change', e => {
