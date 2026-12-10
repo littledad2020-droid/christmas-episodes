@@ -5,18 +5,37 @@
 let app = load('app', 'stremio');        // which app links open in (per device)
 let shots = load('shots', true);         // screenshots on or off (per device)
 let nuvioReady = load('nuvio', false);   // has this page been added to Nuvio as an add-on? (per device)
+let info = new Map();                     // episode id -> { Aired, Rating, Votes }, from ratings.csv
 let eps = [], seen = new Set(), pick = null, undoOp = null, toastTimer = 0;
 
 /* ---------- List row -> episode ---------- */
 const isId = v => /^tt\d+$/.test(v || '');
 function toEpisode(r, i) {
   const own = r.StremioSeason && r.StremioEpisode;   // use Stremio's numbers as a pair
-  const type = r['Title Type'] || '';
+  const type = r['Title Type'] || '', more = info.get(r.Const) || {};
   return {
+    aired: more.Aired || r.Year || '', rating: +more.Rating || 0, votes: +more.Votes || 0,
     id: r.Const, rank: +r.Position || i + 1, title: r.Title || r.Const, show: r.Show || '', year: r.Year || '', about: r.Description || '',
     showId: r.ShowConst, s: own ? r.StremioSeason : r.Season, e: own ? r.StremioEpisode : r.Episode,
     image: r.Image || '', movie: /movie/i.test(type), kind: /tv/i.test(type) ? 'TV movie' : 'Film'
   };
+}
+
+/* ---------- Ratings and air dates ----------
+   ratings.csv (Const, Aired, Rating, Votes) sits beside this page. Ratings and votes are
+   a snapshot of IMDb's public data files. An episode missing from it still works; it
+   just shows its year, has no star rating, and sorts last by rating. */
+async function loadInfo() {
+  try {
+    const r = await fetch('ratings.csv', { cache: 'no-cache' }); if (!r.ok) return;
+    info = new Map(parseCSV(await r.text()).rows.map(x => [x.Const, x]));
+    if (table.rows.length) render();
+  } catch {}
+}
+function dateOf(x) {                      // "Dec 9, 2010", or just the year if that's all we know
+  const [y, m, d] = x.aired.split('-').map(Number); if (!d) return x.aired;
+  const day = new Date(y, m - 1, d);      // built from parts so the time zone can't shift it
+  return (day > new Date() ? 'Airs ' : '') + day.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 /* ---------- Links ----------
@@ -112,7 +131,7 @@ function drawPick() {
   $('pick').hidden = !pick;
   if (!pick) return;
   $('pick').innerHTML = `${paper(pick, 'w1280')}<div class="wrap over"><span class="lab">Random episode</span><h2>${esc(pick.title)}</h2>
-    <p class="meta">${esc([pick.show, where(pick), pick.year].filter(Boolean).join(' · '))}</p>${pick.about ? `<p class="about">${esc(pick.about)}</p>` : ''}
+    <p class="meta">${esc([pick.show, where(pick), dateOf(pick), pick.rating && `★ ${pick.rating.toFixed(1)} on IMDb`].filter(Boolean).join(' · '))}</p>${pick.about ? `<p class="about">${esc(pick.about)}</p>` : ''}
     <div class="row"><a class="btn" ${attrs(pick)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z"/></svg>Watch</a><button class="btn ghost" id="again" type="button">Try another</button></div></div>`;
 }
 
@@ -132,11 +151,17 @@ $('hint').addEventListener('click', e => {
 function drawWall() {
   const q = $('q').value.trim().toLowerCase(), show = $('show').value, sort = $('sort').value;
   const list = eps.filter(x => (!q || `${x.title} ${x.show} ${x.about}`.toLowerCase().includes(q)) && (!show || x.show === show) && !($('hide').checked && seen.has(x.id)));
-  const by = { rank: (a, b) => a.rank - b.rank, old: (a, b) => a.year - b.year || a.rank - b.rank, new: (a, b) => b.year - a.year || a.rank - b.rank,
-    show: (a, b) => (a.show || a.title).localeCompare(b.show || b.title) || a.s - b.s || a.e - b.e };
+  const order = (a, b) => a.rank - b.rank;   // the list's own order, also used to settle ties
+  const by = { rank: order,
+    rating: (a, b) => b.rating - a.rating || b.votes - a.votes || order(a, b),
+    votes: (a, b) => b.votes - a.votes || order(a, b),
+    old: (a, b) => a.aired.localeCompare(b.aired) || order(a, b),
+    new: (a, b) => b.aired.localeCompare(a.aired) || order(a, b),
+    show: (a, b) => (a.show || a.title).localeCompare(b.show || b.title) || a.aired.localeCompare(b.aired) || order(a, b),
+    title: (a, b) => a.title.localeCompare(b.title) };
   $('wall').innerHTML = list.sort(by[sort]).map(x => { const d = seen.has(x.id); return `<li class="gift${d ? ' done' : ''}">
     <a ${attrs(x)}>${paper(x)}<h3>${esc(x.title)}</h3>
-    <p class="meta">${esc([x.show, where(x), x.year].filter(Boolean).join(' · '))}</p>${x.about ? `<p class="about">${esc(x.about)}</p>` : ''}</a><span class="n">${x.rank}</span>
+    <p class="meta">${esc([x.show, where(x), dateOf(x)].filter(Boolean).join(' · '))}</p>${x.about ? `<p class="about">${esc(x.about)}</p>` : ''}</a>${x.rating ? `<span class="n" title="IMDb rating from ${x.votes.toLocaleString()} votes">★ ${x.rating.toFixed(1)}</span>` : ''}
     <button class="seen" type="button" data-id="${esc(x.id)}" aria-pressed="${d}" aria-label="Seen: ${esc(x.title)}" title="Mark as seen"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg></i></button>
     <button class="del" type="button" data-id="${esc(x.id)}" aria-label="Remove: ${esc(x.title)}" title="Remove from the list"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></i></button></li>` }).join('');
   $('none').hidden = list.length > 0 || !eps.length;
@@ -172,6 +197,8 @@ document.querySelectorAll('[name=app]').forEach(r => r.addEventListener('change'
 const setShots = on => { shots = on; document.body.classList.toggle('shots', on) };
 $('shots').checked = shots; setShots(shots);
 $('shots').addEventListener('change', e => { setShots(e.target.checked); save('shots', shots); drawWall(); drawPick() });
+$('sort').value = load('sort', 'rank'); if ($('sort').selectedIndex < 0) $('sort').value = 'rank';   // remembered per device
+$('sort').addEventListener('change', e => save('sort', e.target.value));
 for (const id of ['q', 'show', 'sort', 'hide']) $(id).addEventListener('input', drawWall);
 $('clear').addEventListener('click', () => { $('q').value = ''; $('show').value = ''; $('hide').checked = false; drawWall() });
 $('again2').addEventListener('click', () => { $('fail').hidden = true; refresh() });
@@ -214,7 +241,7 @@ $('olddrop').addEventListener('click', () => { dropOld(); render() });
 
 /* ---------- Start, and stay up to date ---------- */
 const lightsObserver = new ResizeObserver(drawLights); lightsObserver.observe($('lights'));
-showLock(); refresh();
+showLock(); refresh(); loadInfo();
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' ? refresh() : flush());
 window.addEventListener('online', refresh);
 setInterval(() => { if (document.visibilityState === 'visible') refresh() }, 180000);   // every 3 minutes
