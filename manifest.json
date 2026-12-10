@@ -1,0 +1,16 @@
+{
+  "id": "christmas.episodes.page",
+  "version": "1.0.0",
+  "name": "Christmas episodes",
+  "description": "Lets the Christmas episodes page open each episode directly.",
+  "resources": [
+    "meta"
+  ],
+  "types": [
+    "series"
+  ],
+  "idPrefixes": [
+    "xmas-"
+  ],
+  "catalogs": []
+}
