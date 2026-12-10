@@ -4,6 +4,7 @@
    ====================================================================== */
 let app = load('app', 'stremio');        // which app links open in (per device)
 let shots = load('shots', true);         // screenshots on or off (per device)
+let nuvioReady = load('nuvio', false);   // has this page been added to Nuvio as an add-on? (per device)
 let eps = [], seen = new Set(), pick = null, undoOp = null, toastTimer = 0;
 
 /* ---------- List row -> episode ---------- */
@@ -20,13 +21,17 @@ function toEpisode(r, i) {
 
 /* ---------- Links ----------
    Stremio: stremio:///detail/series/SHOW/SHOW:SEASON:EPISODE  (exact episode)
-   Nuvio:   nuvio://meta?type=series&id=SHOW                   (show page only: Nuvio
-            has no episode links yet, so the tag's season/episode is your guide)
+   Nuvio:   nuvio://meta?type=series&id=SHOW                   (opens the show at S1 E1)
+            nuvio://meta?type=series&id=xmas-SHOW-SEASON-EPISODE  (exact episode)
+            Nuvio links can't name an episode, so this site doubles as a small Nuvio
+            add-on. manifest.json introduces it, and meta/series/xmas-....json
+            describes a "show" holding only that one episode. Every episode in
+            episodes.csv needs its own file there, or the link won't open.
    Anything without a usable show id falls back to its IMDb page. */
 function link(x) {
   const type = x.movie ? 'movie' : 'series', main = x.movie ? x.id : x.showId;
   const ok = isId(main) && (x.movie || (/^\d+$/.test(x.s) && /^\d+$/.test(x.e)));
-  if (app === 'nuvio' && isId(main)) return `nuvio://meta?type=${type}&id=${main}`;
+  if (app === 'nuvio' && isId(main)) return `nuvio://meta?type=${type}&id=${nuvioReady && ok && !x.movie ? `xmas-${main}-${x.s}-${x.e}` : main}`;
   if (!ok) return 'https://www.imdb.com/title/' + encodeURIComponent(x.id) + '/';
   const video = x.movie ? main : `${main}:${x.s}:${x.e}`;
   return app === 'web'
@@ -112,9 +117,18 @@ function drawPick() {
 }
 
 /* ---------- The wall ---------- */
-const HINT = { stremio: 'Episodes open in the Stremio app.',
-  nuvio: "Nuvio can only open the show for now, so look for the season and episode shown on the card.",
-  web: 'Episodes open in Stremio Web, in a new tab.' };
+const SITE = location.host + location.pathname.replace(/[^/]*$/, '');   // e.g. name.github.io/christmas-episodes/
+function drawHint() {
+  const button = (act, text) => `<button class="small" type="button" data-nuvio="${act}">${text}</button>`;
+  $('hint').innerHTML = !eps.length ? '' : app === 'stremio' ? 'Episodes open in the Stremio app.' : app === 'web' ? 'Episodes open in Stremio Web, in a new tab.'
+    : nuvioReady ? `Episodes open in Nuvio, using the add-on from this page. ${button('add', 'Add it again')} ${button('off', 'Open shows instead')}`
+    : `To open exact episodes, Nuvio needs this page's add-on once. ${button('add', 'Add to Nuvio')} ${button('on', 'Already added')}`;
+}
+$('hint').addEventListener('click', e => {
+  const act = e.target.dataset.nuvio; if (!act) return;
+  if (act === 'add') location.href = `nuvio://${SITE}manifest.json`;   // Nuvio asks before adding anything
+  nuvioReady = act !== 'off'; save('nuvio', nuvioReady); drawWall(); drawPick();
+});
 function drawWall() {
   const q = $('q').value.trim().toLowerCase(), show = $('show').value, sort = $('sort').value;
   const list = eps.filter(x => (!q || `${x.title} ${x.show} ${x.about}`.toLowerCase().includes(q)) && (!show || x.show === show) && !($('hide').checked && seen.has(x.id)));
@@ -126,7 +140,7 @@ function drawWall() {
     <button class="seen" type="button" data-id="${esc(x.id)}" aria-pressed="${d}" aria-label="Seen: ${esc(x.title)}" title="Mark as seen"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg></i></button>
     <button class="del" type="button" data-id="${esc(x.id)}" aria-label="Remove: ${esc(x.title)}" title="Remove from the list"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></i></button></li>` }).join('');
   $('none').hidden = list.length > 0 || !eps.length;
-  $('hint').textContent = eps.length ? HINT[app] : '';
+  drawHint();
 }
 
 /* ---------- Redraw everything from the list ---------- */
